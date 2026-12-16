@@ -1,1 +1,1 @@
-FROM hadolint/hadolint:v2.15.1
+FROM hadolint/hadolint:v2.16.1
