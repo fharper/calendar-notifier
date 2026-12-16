@@ -22,7 +22,7 @@ jobs:
         run: curl -fsSL -o .commitlintrc.mjs https://raw.githubusercontent.com/fharper/gh-configs/main/.commitlintrc.mjs
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .tools/.tool-versions
           cache: npm
