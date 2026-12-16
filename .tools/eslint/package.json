@@ -5,6 +5,6 @@
     "devDependencies": {
         "eslint": "10.16.0",
         "eslint-formatter-pretty": "7.1.0",
-        "neostandard": "0.14.1"
+        "neostandard": "0.14.2"
     }
 }
