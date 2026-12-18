@@ -34,6 +34,7 @@ jobs:
       # Lint only the commits this event adds:
       # - pull request: the commits of the pull request
       # - push: the commits pushed since the previous push
+      # - force push: the commits the branch adds to the default branch
       # - first push of a new branch: the commits listed in that push
       - name: Lint the commits
         env:
@@ -41,14 +42,18 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           # --strict fails on warnings too, --verbose also shows the commits that pass
           lint() { .tools/commitlint/node_modules/.bin/commitlint --config .commitlintrc.mjs --strict --verbose "$@"; }
 
           if [ "$EVENT" = "pull_request" ]; then
             lint --from "$BASE" --to "$HEAD"
-          elif [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             lint --from "$BEFORE" --to "$GITHUB_SHA"
+          elif [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            # A force push (like a Dependabot rebase) removed BEFORE from the history
+            lint --from "$(git merge-base "origin/$DEFAULT_BRANCH" "$GITHUB_SHA")" --to "$GITHUB_SHA"
           else
             # A new branch has no previous push (BEFORE is all zeros), so lint each
             # commit listed in the push event, and fail if any of them fails
