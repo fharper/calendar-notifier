@@ -1,29 +1,33 @@
-# repository-template
+# Calendar Notifier
 
-The starting point for my new repositories: community files, issue templates, Dependabot, and GitHub Actions that check the code, docs and configuration using the shared configurations in [fharper/gh-configs](https://github.com/fharper/gh-configs).
+A menu bar app that shows a macOS notification for each reminder set on your Google Calendar™ events, at the time Google would show it. It only reads your calendars: it has no code that changes anything on Google, and a snooze stays on the Mac.
 
-## After creating a repository from it
+## Heads-up
 
-1. Delete the workflows the project doesn't need (see below).
-2. Replace the [license](LICENSE) if the project needs a different one.
-3. If you keep `update-license.yml`, turn on **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. It's off by default and settings aren't copied from a template.
-4. Upload a social preview in **Settings → General → Social preview → Edit**: a PNG, JPG or GIF under 1 MB, ideally 1280×640. It's a setting, so it isn't copied from a template.
-5. Replace this README.
+I didn't write this code, and I haven't reviewed it. It was written entirely by an AI coding agent, to solve one very specific problem in my own setup. It works for me, but that's the only guarantee I can give, so read it before you run it.
 
-## Workflows
+I'm sharing it because it might be useful to someone else, and putting useful things online is still something I care about.
 
-These fail with a message naming the file to delete when the project has none of what they check:
+Since it's built around my own needs, I may not merge pull requests, especially ones that take it in a different direction. Suggestions and issues are still welcome: if something is broken or there's a better way to do it, I'd like to know. And if you need it to work differently, fork it and make it yours.
 
-| Workflow | Checks | Delete when the project has no… |
-| --- | --- | --- |
-| `check-cpp.yml` | C++ with cppcheck, and clang-format when there's a `.clang-format` | C++ (also delete `.tools/cppcheck/` and `.tools/clang-format/`, and their lines in the `pip` entry of `.github/dependabot.yml`) |
-| `check-css.yml` | CSS with stylelint | CSS (also delete `.tools/stylelint/`) |
-| `check-docker.yml` | Dockerfile with hadolint | Dockerfile (also delete `.tools/hadolint/` and the `docker` entry in `.github/dependabot.yml`) |
-| `check-json.yml` | JSON syntax | JSON |
-| `check-nodejs.yml` | JavaScript with ESLint and neostandard | `package.json` (also delete `.tools/eslint/`) |
-| `check-svg.yml` | SVG files against SVG 1.1, which needs the XML declaration and SVG 1.1 DOCTYPE | SVG |
-| `check-terraform.yml` | Terraform with TFLint | Terraform |
-| `check-zsh.yml` | zsh scripts with `zsh -n` and ZShellCheck | zsh scripts (also delete `.tools/zshellcheck/` and its line in the `gomod` entry of `.github/dependabot.yml`) |
-| `update-license.yml` | Copyright year in the license | Year in its license |
+## What it does
 
-The other workflows apply to every repository: commit messages, signed commits, issue labels and assignment, Markdown, links, spelling and style, YAML, GitHub Actions and GitHub configuration.
+- Signs in to one or more Google accounts. Google's CalDAV needs full calendar access even to read, so the sign-in asks for it; the app only reads.
+- Lists each account's calendars in the menu, so you pick which ones get notifications. The account's main calendar starts on.
+- Every 5 minutes, after the Mac wakes and when the time zone changes, it loads the next 4 weeks and schedules a notification for every popup reminder: the event's own, or the calendar's default when the event uses it. All-day reminders set "on the day", and the calendar's all-day default, come from CalDAV, because Google's Calendar API leaves them out. If CalDAV fails, the other reminders are still scheduled.
+- Each notification has Snooze 5, 10 and 15 min buttons. Clicking it opens the event in Google Calendar.
+- If syncing fails for an hour, or an account gets signed out, it tells you with a notification. Notifications already scheduled keep showing up in the meantime.
+- Opens at login. The menu has an Open at Login switch.
+- Settings… in the menu picks the notification sound: a default one, and optionally a different one for each calendar that gets notifications. The lists have the macOS default sound, None, the macOS sounds, and sound files you add, each with a Play button. Play on macOS default plays the sound macOS currently uses for notifications. None has no Play button. Sync problem notifications keep the macOS default sound.
+- Add Sound File… in Settings takes an AIFF, WAV or CAF under 30 seconds, in a format macOS plays in notifications (Linear PCM, IMA4, µ-law or A-law). The app keeps a copy in its own folder, and your file stays where it is. Adding a file with the same name again replaces the copy.
+
+## What it doesn't do
+
+- Email reminders are left to Google.
+- Declined events, cancelled events and working location entries get no notification.
+- A negative reminder on a timed event (a leftover from an Apple Calendar snooze, like -57 minutes) is skipped. On an all-day event, a negative value is Google's "on the day at 6PM" and is used.
+- macOS keeps at most 64 pending notifications per app, so it schedules the 60 soonest and adds the next ones as those go by.
+
+## Privacy
+
+Calendar Notifier talks only to Google, has no server of its own, and keeps your sign-ins and choices on your Mac. The [privacy policy](PRIVACY.md) says what it reads, what it keeps and where it goes.
