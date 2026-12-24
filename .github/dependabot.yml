@@ -12,24 +12,16 @@ updates:
     schedule:
       interval: weekly
 
-  - package-ecosystem: docker
-    directory: /.tools/hadolint
-    schedule:
-      interval: weekly
-
   - package-ecosystem: gomod
     directories:
       - /.tools/actionlint
       - /.tools/vale
-      - /.tools/zshellcheck
     schedule:
       interval: weekly
 
   - package-ecosystem: pip
     directories:
       - /.tools/check-jsonschema
-      - /.tools/clang-format
-      - /.tools/cppcheck
       - /.tools/yamllint
     schedule:
       interval: weekly
