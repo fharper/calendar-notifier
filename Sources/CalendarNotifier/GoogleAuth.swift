@@ -168,7 +168,7 @@ enum GoogleAuth {
     }
 }
 
-/// A menu bar app has no window to attach the sign-in to, so macOS gets an empty one and shows the sign-in on its own.
+/// A menubar app has no window to attach the sign-in to, so macOS gets an empty one and shows the sign-in on its own.
 private final class SignInPresenter: NSObject, ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         NSApp.keyWindow ?? ASPresentationAnchor()

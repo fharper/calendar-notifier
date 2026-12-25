@@ -2,7 +2,7 @@
 
 ![The Calendar Notifier card, with the app's red bell icon](media/social-preview.png)
 
-A menu bar app that shows a macOS notification for each reminder set on your Google Calendar™ events, at the time Google would show it. It only reads your calendars: it has no code that changes anything on Google, and a snooze stays on the Mac.
+A menubar app that shows a macOS notification for each reminder set on your Google Calendar™ events, at the time Google would show it. It only reads your calendars: it has no code that changes anything on Google, and a snooze stays on the Mac.
 
 ## Heads-up
 
@@ -45,7 +45,7 @@ open /Applications/CalendarNotifier.app
 Then:
 
 1. Allow notifications when macOS asks.
-2. Click the bell in the menu bar, then Add Google Account….
+2. Click the bell in the menubar, then Add Google Account….
 3. Click Continue when macOS asks to use `google.com` to sign in.
 4. Sign in. Google warns that it hasn't verified the app (see [Unverified app](#unverified-app)): continue past the warning.
 5. Allow the calendar access. If Google shows a box next to it, tick it: without calendar access, the app refuses the sign-in.

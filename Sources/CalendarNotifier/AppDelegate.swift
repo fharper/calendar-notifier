@@ -1,7 +1,7 @@
 import AppKit
 import ServiceManagement
 
-/// Menu bar app: syncs the chosen Google calendars every 5 minutes and keeps macOS notifications in step.
+/// Menubar app: syncs the chosen Google calendars every 5 minutes and keeps macOS notifications in step.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static let syncInterval: TimeInterval = 300

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Calendar Notifier is a macOS menu bar app that shows a notification for each reminder on your Google Calendar™ events. It runs on your Mac. This policy explains what it reads from your Google account, what it keeps, and where that goes.
+Calendar Notifier is a macOS menubar app that shows a notification for each reminder on your Google Calendar™ events. It runs on your Mac. This policy explains what it reads from your Google account, what it keeps, and where that goes.
 
 ## What it reads from Google
 
