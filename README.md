@@ -1,5 +1,7 @@
 # Calendar Notifier
 
+![The Calendar Notifier card, with the app's red bell icon](media/social-preview.png)
+
 A menu bar app that shows a macOS notification for each reminder set on your Google Calendar™ events, at the time Google would show it. It only reads your calendars: it has no code that changes anything on Google, and a snooze stays on the Mac.
 
 ## Heads-up
