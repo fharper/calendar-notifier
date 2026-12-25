@@ -28,6 +28,52 @@ Since it's built around my own needs, I may not merge pull requests, especially 
 - A negative reminder on a timed event (a leftover from an Apple Calendar snooze, like -57 minutes) is skipped. On an all-day event, a negative value is Google's "on the day at 6PM" and is used.
 - macOS keeps at most 64 pending notifications per app, so it schedules the 60 soonest and adds the next ones as those go by.
 
+## Install
+
+You need macOS 13 or later and Apple's Command Line Tools (`xcode-select --install`).
+
+```sh
+git clone https://github.com/fharper/calendar-notifier.git
+cd calendar-notifier
+./build.sh
+mv CalendarNotifier.app /Applications/
+open /Applications/CalendarNotifier.app
+```
+
+Then:
+
+1. Allow notifications when macOS asks.
+2. Click the bell in the menu bar, then Add Google Account….
+3. Click Continue when macOS asks to use `google.com` to sign in.
+4. Sign in. Google warns that it hasn't verified the app (see [Unverified app](#unverified-app)): continue past the warning.
+5. Allow the calendar access. If Google shows a box next to it, tick it: without calendar access, the app refuses the sign-in.
+6. Pick the calendars that get notifications in the bell's menu.
+
+## Unverified app
+
+Google hasn't verified the app's sign-in client, so:
+
+- Google shows a warning before you allow access.
+- Google lets an unverified app have 100 new users in total, over the life of its project, and the count can't be reset. Once it's reached, new users get an error from Google when they sign in.
+
+## Where things are
+
+- Sign-in client: `Sources/CalendarNotifier/Config.swift`. It's an iOS-type Google OAuth client, which has no secret.
+- Sign-ins: the macOS Keychain, under `dev.fred.calendar-notifier`.
+- Accounts, calendar choices and sound choices: the app's defaults (`defaults read dev.fred.calendar-notifier`).
+- Added sound files: `~/Library/Group Containers/<team ID>.dev.fred.calendar-notifier/Library/Sounds`. Delete a file there to take it off the lists; calendars that used it go back to the macOS default sound.
+- Log: `/usr/bin/log show --last 1h --predicate 'subsystem == "dev.fred.calendar-notifier"'`
+
+## Build and test
+
+```sh
+./test.sh
+```
+
+It runs the planner tests (reminder times, all-day events, skipped events, notification text, trigger dates in several time zones, sound choices and which sound files are accepted) and the sign-in tests (reading Google's answer, which access Google granted, and token requests without a secret), then builds and signs `CalendarNotifier.app` with `./build.sh`. To update an installed copy, quit the app, delete it from `/Applications` and move the new build there.
+
+`build.sh` signs the app with the first code signing identity in your Keychain, or ad hoc when there is none. Keep the same identity from one build to the next: the Keychain trusts the app by its signature. The build copies the macOS sounds from `/System/Library/Sounds` into the app, because notifications only play sounds from the app or its app group folder. It also gives the app the app group `<team ID>.dev.fred.calendar-notifier`, with the team ID read from the signing certificate. An ad-hoc build has no team, so it can't add sound files.
+
 ## Privacy
 
 Calendar Notifier talks only to Google, has no server of its own, and keeps your sign-ins and choices on your Mac. The [privacy policy](PRIVACY.md) says what it reads, what it keeps and where it goes.

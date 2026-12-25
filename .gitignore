@@ -7,3 +7,7 @@ node_modules/
 # macOS
 .DS_Store
 
+# Build
+.build/
+build/
+CalendarNotifier.app/
