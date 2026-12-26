@@ -50,4 +50,15 @@ enum Log {
     private static let logger = Logger(subsystem: "dev.fred.calendar-notifier", category: "app")
     static func info(_ message: String) { logger.info("\(message, privacy: .public)") }
     static func error(_ message: String) { logger.error("\(message, privacy: .public)") }
+
+    /// Why something failed, in the app's own words. Google's text and network errors can hold
+    /// an email address (a main calendar's ID is its account's email), so they stay out of the log.
+    static func reason(_ error: Error) -> String {
+        switch error {
+        case AppError.http(let code, _): return "Google answered \(code)"
+        case let error as AppError: return error.description
+        case let error as URLError: return error.localizedDescription
+        default: return String(describing: type(of: error))
+        }
+    }
 }

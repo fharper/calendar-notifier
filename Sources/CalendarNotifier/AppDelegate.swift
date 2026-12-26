@@ -110,8 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             let icalEvents = objects.flatMap(ICal.events(in:))
                             allDayReminders = ICal.allDayReminders(events: result.events, icalEvents: icalEvents)
                             let skipped = icalEvents.reduce(0) { $0 + $1.skippedAlarms }
-                            Log.info("CalDAV \(calendar.id): \(allDayReminders.count) of \(allDayCount) all-day events found, \(skipped) alarm(s) at a fixed time skipped")
+                            Log.info("CalDAV: \(allDayReminders.count) of \(allDayCount) all-day events found, \(skipped) alarm(s) at a fixed time skipped")
                         } catch {
+                            Log.error("CalDAV failed for a calendar: \(Log.reason(error))")
                             problems.append("\(account.email), \(calendar.name): all-day reminders: \(error)")
                         }
                     }
@@ -122,10 +123,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         now: Date(), timeZone: .current, allDayReminders: allDayReminders)
                 }
             } catch AppError.signedOut {
+                Log.error("Sync failed for an account: signed out")
                 failed.insert(account.email)
                 signedOut.append(account.email)
                 accessTokens[account.email] = nil
             } catch {
+                Log.error("Sync failed for an account: \(Log.reason(error))")
                 failed.insert(account.email)
                 problems.append("\(account.email): \(error)")
             }
@@ -155,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 notifier.postStatus("Syncing with Google works again.")
             }
         }
-        Log.info("Sync done: \(alerts.count) alerts planned, \(failed.count) account(s) failed")
+        Log.info("Sync done: \(alerts.count) alerts planned")
     }
 
     private func accessToken(for email: String) async throws -> String {
@@ -169,7 +172,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Notifications already scheduled keep firing. This only tells Fred that new changes aren't coming in.
     private func recordFailure(_ message: String, urgent: Bool) {
         lastError = message
-        Log.error("Sync failed: \(message)")
         let since = failingSince ?? Date()
         failingSince = since
         guard !alerted, urgent || Date().timeIntervalSince(since) >= Self.failureGrace else { return }
@@ -201,10 +203,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     accounts.append(AccountRecord(email: result.email, calendars: calendars, selected: primary))
                     Settings.accounts = accounts
                 }
-                Log.info("Signed in: \(result.email)")
+                Log.info("Signed in to a Google account")
                 syncNow()
             } catch {
-                Log.error("Sign-in failed: \(error)")
+                Log.error("Sign-in failed: \(Log.reason(error))")
                 showMessage("Couldn't add the Google account", "\(error)")
             }
         }

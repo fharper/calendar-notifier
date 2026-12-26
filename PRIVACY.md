@@ -19,7 +19,7 @@ Calendar Notifier talks only to Google: `accounts.google.com` and `oauth2.google
 - Each account's Google sign-in, in the macOS Keychain.
 - Account email addresses, calendar choices and sound choices, in the app's settings.
 - Scheduled notifications, each with an event's title, start time and link, until they show or the next sync replaces them.
-- Short status lines in the macOS log, such as the email address of an account that signs in, calendar IDs and counts.
+- Short status lines in the macOS log, such as counts and why a sync failed, never an email address or a calendar ID.
 - Sound files you add, copied into the app's own folder.
 
 ## Removing it
