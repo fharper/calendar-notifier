@@ -14,6 +14,11 @@ if [[ -z "${SIGN_ID:-}" ]]; then
              | sed -n 's/.*"\(.*\)"/\1/p' | head -1)"
   SIGN_ID="${SIGN_ID:--}"
 fi
+# A renewed certificate has the name of the one it replaces, and codesign refuses a name that
+# matches two identities. So codesign gets the hash of the first identity with that name.
+SIGN_HASH="$(security find-identity -v -p codesigning 2>/dev/null \
+             | awk -v name="\"${SIGN_ID}\"" 'index($0, name) { print $2 }' | head -1)"
+SIGN_HASH="${SIGN_HASH:-$SIGN_ID}"
 
 if [[ ! -f AppIcon.icns ]]; then
   echo "==> AppIcon.icns missing, generating it"
@@ -57,9 +62,9 @@ if [[ -n "$TEAM_ID" ]]; then
 </dict>
 </plist>
 EOF
-  codesign --force --options runtime --entitlements build/entitlements.plist --sign "$SIGN_ID" "$APP"
+  codesign --force --options runtime --entitlements build/entitlements.plist --sign "$SIGN_HASH" "$APP"
 else
-  codesign --force --options runtime --sign "$SIGN_ID" "$APP"
+  codesign --force --options runtime --sign "$SIGN_HASH" "$APP"
 fi
 codesign --verify --strict --verbose=2 "$APP"
 
