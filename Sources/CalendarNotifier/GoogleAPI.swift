@@ -8,11 +8,17 @@ struct GoogleAPI {
         var all: [GoogleCalendar] = []
         var pageToken: String?
         repeat {
-            var url = URLComponents(string: "https://www.googleapis.com/calendar/v3/users/me/calendarList")!
-            url.queryItems = [
-                .init(name: "maxResults", value: "250"),
-                .init(name: "fields", value: "items(id,summary,summaryOverride,primary,defaultReminders),nextPageToken"),
-            ] + (pageToken.map { [.init(name: "pageToken", value: $0)] } ?? [])
+            var url = URLComponents(
+                string: "https://www.googleapis.com/calendar/v3/users/me/calendarList")!
+            url.queryItems =
+                [
+                    .init(name: "maxResults", value: "250"),
+                    .init(
+                        name: "fields",
+                        value:
+                            "items(id,summary,summaryOverride,primary,defaultReminders),nextPageToken"
+                    ),
+                ] + (pageToken.map { [.init(name: "pageToken", value: $0)] } ?? [])
             let page: CalendarListPage = try await get(url.url!)
             all += page.items ?? []
             pageToken = page.nextPageToken
@@ -21,7 +27,9 @@ struct GoogleAPI {
     }
 
     /// Single occurrences (recurring events expanded) between two dates, plus the calendar's default reminders.
-    func events(calendarID: String, from: Date, to: Date) async throws -> (events: [GoogleEvent], defaults: [GoogleReminder]) {
+    func events(calendarID: String, from: Date, to: Date) async throws -> (
+        events: [GoogleEvent], defaults: [GoogleReminder]
+    ) {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]
         var all: [GoogleEvent] = []
@@ -32,14 +40,19 @@ struct GoogleAPI {
             url.scheme = "https"
             url.host = "www.googleapis.com"
             url.percentEncodedPath = "/calendar/v3/calendars/\(Self.pathEncode(calendarID))/events"
-            url.queryItems = [
-                .init(name: "singleEvents", value: "true"),
-                .init(name: "orderBy", value: "startTime"),
-                .init(name: "timeMin", value: formatter.string(from: from)),
-                .init(name: "timeMax", value: formatter.string(from: to)),
-                .init(name: "maxResults", value: "2500"),
-                .init(name: "fields", value: "items(id,iCalUID,status,summary,htmlLink,eventType,start,originalStartTime,reminders,attendees(self,responseStatus)),nextPageToken,defaultReminders"),
-            ] + (pageToken.map { [.init(name: "pageToken", value: $0)] } ?? [])
+            url.queryItems =
+                [
+                    .init(name: "singleEvents", value: "true"),
+                    .init(name: "orderBy", value: "startTime"),
+                    .init(name: "timeMin", value: formatter.string(from: from)),
+                    .init(name: "timeMax", value: formatter.string(from: to)),
+                    .init(name: "maxResults", value: "2500"),
+                    .init(
+                        name: "fields",
+                        value:
+                            "items(id,iCalUID,status,summary,htmlLink,eventType,start,originalStartTime,reminders,attendees(self,responseStatus)),nextPageToken,defaultReminders"
+                    ),
+                ] + (pageToken.map { [.init(name: "pageToken", value: $0)] } ?? [])
             let page: EventsPage = try await get(url.url!)
             all += page.items ?? []
             if let pageDefaults = page.defaultReminders { defaults = pageDefaults }

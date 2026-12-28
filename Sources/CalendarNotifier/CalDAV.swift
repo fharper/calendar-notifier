@@ -13,18 +13,18 @@ struct CalDAV {
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
         let body = """
-        <?xml version="1.0" encoding="utf-8"?>
-        <C:calendar-query xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
-          <D:prop><C:calendar-data/></D:prop>
-          <C:filter>
-            <C:comp-filter name="VCALENDAR">
-              <C:comp-filter name="VEVENT">
-                <C:time-range start="\(formatter.string(from: from))" end="\(formatter.string(from: to))"/>
-              </C:comp-filter>
-            </C:comp-filter>
-          </C:filter>
-        </C:calendar-query>
-        """
+            <?xml version="1.0" encoding="utf-8"?>
+            <C:calendar-query xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+              <D:prop><C:calendar-data/></D:prop>
+              <C:filter>
+                <C:comp-filter name="VCALENDAR">
+                  <C:comp-filter name="VEVENT">
+                    <C:time-range start="\(formatter.string(from: from))" end="\(formatter.string(from: to))"/>
+                  </C:comp-filter>
+                </C:comp-filter>
+              </C:filter>
+            </C:calendar-query>
+            """
         var url = URLComponents()
         url.scheme = "https"
         url.host = "apidata.googleusercontent.com"
@@ -43,7 +43,10 @@ struct CalDAV {
             let detail = String(decoding: data.prefix(200), as: UTF8.self)
                 .replacingOccurrences(of: "\n", with: " ")
             if status == 401 || status == 403 {
-                throw AppError.http(status, "CalDAV refused access. Sign in again with Add Google Account…, and check the CalDAV API is on.")
+                throw AppError.http(
+                    status,
+                    "CalDAV refused access. Sign in again with Add Google Account…, and check the CalDAV API is on."
+                )
             }
             throw AppError.http(status, "CalDAV: \(detail)")
         }
@@ -64,7 +67,8 @@ struct ICalEvent: Equatable {
 
 enum ICal {
     static func events(in text: String) -> [ICalEvent] {
-        let unfolded = text
+        let unfolded =
+            text
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\n ", with: "")
             .replacingOccurrences(of: "\n\t", with: "")
@@ -78,12 +82,19 @@ enum ICal {
         var duration: String?
         var alarms: [(action: String?, trigger: String?, relatedEnd: Bool, absolute: Bool)] = []
 
-        for line in unfolded.split(separator: "\n", omittingEmptySubsequences: true).map(String.init) {
+        for line in unfolded.split(separator: "\n", omittingEmptySubsequences: true).map(
+            String.init)
+        {
             guard let (name, params, value) = property(line) else { continue }
             if name == "BEGIN" {
                 stack.append(value.uppercased())
                 if value.uppercased() == "VEVENT" {
-                    uid = nil; recurrenceDate = nil; start = nil; end = nil; duration = nil; alarms = []
+                    uid = nil
+                    recurrenceDate = nil
+                    start = nil
+                    end = nil
+                    duration = nil
+                    alarms = []
                 } else if value.uppercased() == "VALARM" {
                     alarms.append((nil, nil, false, false))
                 }
@@ -96,19 +107,28 @@ enum ICal {
                     var skipped = 0
                     for alarm in alarms {
                         let action = (alarm.action ?? "").uppercased()
-                        guard action == "DISPLAY" || action == "AUDIO", let trigger = alarm.trigger else { continue }
-                        if alarm.absolute { skipped += 1; continue }
+                        guard action == "DISPLAY" || action == "AUDIO", let trigger = alarm.trigger
+                        else { continue }
+                        if alarm.absolute {
+                            skipped += 1
+                            continue
+                        }
                         guard let offset = durationMinutes(trigger) else { continue }
                         // Offsets count from the start, or from the end with RELATED=END; Google's minutes count back from the start.
                         if alarm.relatedEnd {
-                            guard let length else { skipped += 1; continue }
+                            guard let length else {
+                                skipped += 1
+                                continue
+                            }
                             minutes.append(-(length + offset))
                         } else {
                             minutes.append(-offset)
                         }
                     }
-                    result.append(ICalEvent(uid: uid, recurrenceDate: recurrenceDate,
-                                            popupMinutes: Array(Set(minutes)).sorted(), skippedAlarms: skipped))
+                    result.append(
+                        ICalEvent(
+                            uid: uid, recurrenceDate: recurrenceDate,
+                            popupMinutes: Array(Set(minutes)).sorted(), skippedAlarms: skipped))
                 }
                 if !stack.isEmpty { stack.removeLast() }
                 continue
@@ -150,7 +170,9 @@ enum ICal {
             guard let uid = event.iCalUID else { continue }
             let original = (event.originalStartTime?.date ?? event.start?.date ?? "")
                 .replacingOccurrences(of: "-", with: "")
-            let match = (event.originalStartTime != nil ? byKey["\(uid)|\(original)"] : nil) ?? byKey["\(uid)|"]
+            let match =
+                (event.originalStartTime != nil ? byKey["\(uid)|\(original)"] : nil)
+                ?? byKey["\(uid)|"]
             if let match { result[event.id] = match.popupMinutes }
         }
         return result
@@ -160,7 +182,12 @@ enum ICal {
     static func durationMinutes(_ text: String) -> Int? {
         var rest = Substring(text.trimmingCharacters(in: .whitespaces).uppercased())
         var sign = 1
-        if rest.hasPrefix("-") { sign = -1; rest = rest.dropFirst() } else if rest.hasPrefix("+") { rest = rest.dropFirst() }
+        if rest.hasPrefix("-") {
+            sign = -1
+            rest = rest.dropFirst()
+        } else if rest.hasPrefix("+") {
+            rest = rest.dropFirst()
+        }
         guard rest.hasPrefix("P") else { return nil }
         rest = rest.dropFirst()
 
@@ -169,8 +196,14 @@ enum ICal {
         var inTime = false
         var sawUnit = false
         for character in rest {
-            if character.isNumber { number.append(character); continue }
-            if character == "T" { inTime = true; continue }
+            if character.isNumber {
+                number.append(character)
+                continue
+            }
+            if character == "T" {
+                inTime = true
+                continue
+            }
             guard let value = Int(number) else { return nil }
             number = ""
             sawUnit = true
@@ -197,7 +230,8 @@ enum ICal {
         formatter.timeZone = TimeZone(identifier: "UTC")
         formatter.dateFormat = "yyyyMMdd"
         guard let from = formatter.date(from: String(start.prefix(8))),
-              let to = formatter.date(from: String(end.prefix(8))) else { return nil }
+            let to = formatter.date(from: String(end.prefix(8)))
+        else { return nil }
         return Int(to.timeIntervalSince(from) / 60)
     }
 
@@ -207,7 +241,12 @@ enum ICal {
         var colon: String.Index?
         for index in line.indices {
             let character = line[index]
-            if character == "\"" { inQuotes.toggle() } else if character == ":" && !inQuotes { colon = index; break }
+            if character == "\"" {
+                inQuotes.toggle()
+            } else if character == ":" && !inQuotes {
+                colon = index
+                break
+            }
         }
         guard let colon else { return nil }
         let head = line[..<colon].split(separator: ";").map(String.init)
@@ -215,7 +254,10 @@ enum ICal {
         var params: [String: String] = [:]
         for part in head.dropFirst() {
             let pieces = part.split(separator: "=", maxSplits: 1).map(String.init)
-            if pieces.count == 2 { params[pieces[0].uppercased()] = pieces[1].trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+            if pieces.count == 2 {
+                params[pieces[0].uppercased()] = pieces[1].trimmingCharacters(
+                    in: CharacterSet(charactersIn: "\""))
+            }
         }
         return (name.uppercased(), params, String(line[line.index(after: colon)...]))
     }
@@ -235,8 +277,10 @@ final class MultistatusParser: NSObject, XMLParserDelegate {
         return delegate.results
     }
 
-    func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
-                qualifiedName: String?, attributes: [String: String] = [:]) {
+    func parser(
+        _ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
+        qualifiedName: String?, attributes: [String: String] = [:]
+    ) {
         if elementName == "calendar-data" { current = "" }
     }
 
@@ -248,7 +292,10 @@ final class MultistatusParser: NSObject, XMLParserDelegate {
         current?.append(String(decoding: CDATABlock, as: UTF8.self))
     }
 
-    func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName: String?) {
+    func parser(
+        _ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
+        qualifiedName: String?
+    ) {
         if elementName == "calendar-data", let text = current {
             if !text.isEmpty { results.append(text) }
             current = nil

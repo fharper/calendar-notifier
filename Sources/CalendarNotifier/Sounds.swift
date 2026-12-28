@@ -51,10 +51,16 @@ enum SoundError: Error, CustomStringConvertible {
 
     var description: String {
         switch self {
-        case .noFolder: return "Sound files need the app built with a developer certificate, for its app group folder."
+        case .noFolder:
+            return
+                "Sound files need the app built with a developer certificate, for its app group folder."
         case .unreadable: return "That file isn't a sound macOS can read."
-        case .format: return "macOS only plays uncompressed (Linear PCM), IMA4, µLaw or aLaw sounds in notifications. This file is compressed."
-        case .tooLong(let seconds): return "The sound lasts \(Int(seconds.rounded())) seconds. macOS plays its default sound instead of anything 30 seconds or longer."
+        case .format:
+            return
+                "macOS only plays uncompressed (Linear PCM), IMA4, µLaw or aLaw sounds in notifications. This file is compressed."
+        case .tooLong(let seconds):
+            return
+                "The sound lasts \(Int(seconds.rounded())) seconds. macOS plays its default sound instead of anything 30 seconds or longer."
         }
     }
 }
@@ -75,14 +81,17 @@ enum Sounds {
     /// The app group folder that keeps the sound files added in Settings. Nil when the build has no app group.
     static var folder: URL? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String,
-              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+            let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: group)
         else { return nil }
         return container.appendingPathComponent("Library/Sounds", isDirectory: true)
     }
 
     /// The sound files added in Settings, A to Z.
     static var custom: [String] {
-        guard let folder, let files = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        guard let folder,
+            let files = try? FileManager.default.contentsOfDirectory(atPath: folder.path)
+        else { return [] }
         return files.filter { fileTypes.contains(($0 as NSString).pathExtension.lowercased()) }
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
@@ -93,7 +102,8 @@ enum Sounds {
             return Bundle.main.url(forResource: name, withExtension: "aiff")
         case .custom(let file):
             guard let url = folder?.appendingPathComponent(file),
-                  FileManager.default.fileExists(atPath: url.path) else { return nil }
+                FileManager.default.fileExists(atPath: url.path)
+            else { return nil }
             return url
         case .macOSDefault, .none:
             return nil
@@ -105,15 +115,20 @@ enum Sounds {
     static var macOSDefaultFile: URL? {
         typealias ToneFn = @convention(c) (AnyObject, Selector, Int) -> Unmanaged<NSString>?
         typealias PathFn = @convention(c) (AnyObject, Selector, NSString) -> Unmanaged<NSString>?
-        guard dlopen("/System/Library/PrivateFrameworks/ToneLibrary.framework/ToneLibrary", RTLD_LAZY) != nil,
-              let manager = (NSClassFromString("TLToneManager") as AnyObject?)?
-                  .perform(NSSelectorFromString("sharedToneManager"))?.takeUnretainedValue() as? NSObject
+        guard
+            dlopen("/System/Library/PrivateFrameworks/ToneLibrary.framework/ToneLibrary", RTLD_LAZY)
+                != nil,
+            let manager = (NSClassFromString("TLToneManager") as AnyObject?)?
+                .perform(NSSelectorFromString("sharedToneManager"))?.takeUnretainedValue()
+                as? NSObject
         else { return nil }
         let tone = NSSelectorFromString("currentToneIdentifierForAlertType:")
         let path = NSSelectorFromString("filePathForToneIdentifier:")
         guard manager.responds(to: tone), manager.responds(to: path),
-              let id = unsafeBitCast(manager.method(for: tone), to: ToneFn.self)(manager, tone, 17)?.takeUnretainedValue(),
-              let file = unsafeBitCast(manager.method(for: path), to: PathFn.self)(manager, path, id)?.takeUnretainedValue()
+            let id = unsafeBitCast(manager.method(for: tone), to: ToneFn.self)(manager, tone, 17)?
+                .takeUnretainedValue(),
+            let file = unsafeBitCast(manager.method(for: path), to: PathFn.self)(manager, path, id)?
+                .takeUnretainedValue()
         else { return nil }
         return URL(fileURLWithPath: file as String)
     }
@@ -125,7 +140,8 @@ enum Sounds {
         account: String, calendarID: String, defaultID: String, overrides: [String: String],
         exists: (SoundChoice) -> Bool
     ) -> SoundChoice {
-        let choice = SoundChoice(id: overrides[key(account: account, calendarID: calendarID)] ?? defaultID)
+        let choice = SoundChoice(
+            id: overrides[key(account: account, calendarID: calendarID)] ?? defaultID)
         switch choice {
         case .builtIn, .custom: return exists(choice) ? choice : .macOSDefault
         case .macOSDefault, .none: return choice
@@ -133,15 +149,17 @@ enum Sounds {
     }
 
     static func effective(account: String, calendarID: String) -> SoundChoice {
-        effective(account: account, calendarID: calendarID, defaultID: Settings.defaultSound,
-                  overrides: Settings.calendarSounds, exists: { url(of: $0) != nil })
+        effective(
+            account: account, calendarID: calendarID, defaultID: Settings.defaultSound,
+            overrides: Settings.calendarSounds, exists: { url(of: $0) != nil })
     }
 
     static func notificationSound(_ choice: SoundChoice) -> UNNotificationSound? {
         switch choice {
         case .macOSDefault: return .default
         case .none: return nil
-        case .builtIn(let name): return UNNotificationSound(named: UNNotificationSoundName("\(name).aiff"))
+        case .builtIn(let name):
+            return UNNotificationSound(named: UNNotificationSoundName("\(name).aiff"))
         case .custom(let file): return UNNotificationSound(named: UNNotificationSoundName(file))
         }
     }
@@ -151,7 +169,10 @@ enum Sounds {
         let file: AVAudioFile
         do { file = try AVAudioFile(forReading: url) } catch { throw SoundError.unreadable }
         let format = file.fileFormat.streamDescription.pointee.mFormatID
-        guard [kAudioFormatLinearPCM, kAudioFormatAppleIMA4, kAudioFormatULaw, kAudioFormatALaw].contains(format) else {
+        guard
+            [kAudioFormatLinearPCM, kAudioFormatAppleIMA4, kAudioFormatULaw, kAudioFormatALaw]
+                .contains(format)
+        else {
             throw SoundError.format
         }
         let seconds = Double(file.length) / file.fileFormat.sampleRate

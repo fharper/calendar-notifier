@@ -18,10 +18,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             UNNotificationAction(identifier: "snooze-\($0)", title: "Snooze \($0) min", options: [])
         }
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.categoryID, actions: actions, intentIdentifiers: [], options: [])
+            UNNotificationCategory(
+                identifier: Self.categoryID, actions: actions, intentIdentifiers: [], options: [])
         ])
         center.requestAuthorization(options: [.alert, .sound]) { granted, error in
-            Log.info("Notification permission: \(granted ? "allowed" : "not allowed") \(error.map { "\($0)" } ?? "")")
+            Log.info(
+                "Notification permission: \(granted ? "allowed" : "not allowed") \(error.map { "\($0)" } ?? "")"
+            )
         }
     }
 
@@ -36,20 +39,29 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let wanted = Array(alerts.sorted { $0.fireDate < $1.fireDate }.prefix(budget))
         let wantedIDs = Set(wanted.map(\.identifier))
 
-        let stale = existing
-            .filter { !keeping.contains(Self.account(of: $0.identifier)) && !wantedIDs.contains($0.identifier) }
+        let stale =
+            existing
+            .filter {
+                !keeping.contains(Self.account(of: $0.identifier))
+                    && !wantedIDs.contains($0.identifier)
+            }
             .map(\.identifier)
         if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }
 
-        let existingByID = Dictionary(existing.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
+        let existingByID = Dictionary(
+            existing.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
         var added = 0
         for alert in wanted {
             let content = content(for: alert)
             if let old = existingByID[alert.identifier],
-               old.content.title == alert.title, old.content.body == alert.body,
-               old.content.userInfo["sound"] as? String == content.userInfo["sound"] as? String { continue }
+                old.content.title == alert.title, old.content.body == alert.body,
+                old.content.userInfo["sound"] as? String == content.userInfo["sound"] as? String
+            {
+                continue
+            }
             let request = UNNotificationRequest(
-                identifier: alert.identifier, content: content, trigger: NotificationTrigger.at(alert.fireDate))
+                identifier: alert.identifier, content: content,
+                trigger: NotificationTrigger.at(alert.fireDate))
             do {
                 try await center.add(request)
                 added += 1
@@ -57,16 +69,22 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 Log.error("Couldn't schedule a notification: \(error)")
             }
         }
-        Log.info("Scheduled: \(wanted.count) wanted, \(added) added, \(stale.count) removed, \(kept.count) kept, \(snoozed) snoozed")
+        Log.info(
+            "Scheduled: \(wanted.count) wanted, \(added) added, \(stale.count) removed, \(kept.count) kept, \(snoozed) snoozed"
+        )
     }
 
     /// Alerts the app has handed to macOS, soonest first.
     func pendingAlerts() async -> [(date: Date, title: String)] {
         await center.pendingNotificationRequests()
-            .filter { $0.identifier.hasPrefix(Planner.alertPrefix) || $0.identifier.hasPrefix(Self.snoozePrefix) }
+            .filter {
+                $0.identifier.hasPrefix(Planner.alertPrefix)
+                    || $0.identifier.hasPrefix(Self.snoozePrefix)
+            }
             .compactMap { request in
                 let trigger = request.trigger
-                let date = (trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                let date =
+                    (trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
                     ?? (trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
                 return date.map { ($0, request.content.title) }
             }
@@ -77,15 +95,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     /// A request added with the identifier of a pending one replaces it, at the same time.
     func refreshSounds() async {
         var changed = 0
-        for request in await center.pendingNotificationRequests() where request.identifier.hasPrefix(Planner.alertPrefix) {
+        for request in await center.pendingNotificationRequests()
+        where request.identifier.hasPrefix(Planner.alertPrefix) {
             let choice = Sounds.effective(
-                account: Self.account(of: request.identifier), calendarID: request.content.threadIdentifier)
+                account: Self.account(of: request.identifier),
+                calendarID: request.content.threadIdentifier)
             guard request.content.userInfo["sound"] as? String != choice.id,
-                  let content = request.content.mutableCopy() as? UNMutableNotificationContent else { continue }
+                let content = request.content.mutableCopy() as? UNMutableNotificationContent
+            else { continue }
             content.sound = Sounds.notificationSound(choice)
             content.userInfo["sound"] = choice.id
             do {
-                try await center.add(UNNotificationRequest(identifier: request.identifier, content: content, trigger: request.trigger))
+                try await center.add(
+                    UNNotificationRequest(
+                        identifier: request.identifier, content: content, trigger: request.trigger))
                 changed += 1
             } catch {
                 Log.error("Couldn't change a notification's sound: \(error)")
@@ -122,7 +145,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let content = UNMutableNotificationContent()
         content.title = alert.title
         content.body = alert.body
-        let sound = Sounds.effective(account: Self.account(of: alert.identifier), calendarID: alert.calendarID)
+        let sound = Sounds.effective(
+            account: Self.account(of: alert.identifier), calendarID: alert.calendarID)
         content.sound = Sounds.notificationSound(sound)
         content.categoryIdentifier = Self.categoryID
         content.threadIdentifier = alert.calendarID
@@ -136,7 +160,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+        withCompletionHandler completionHandler:
+            @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .list, .sound])
     }
@@ -148,15 +173,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let content = response.notification.request.content
         if response.actionIdentifier.hasPrefix("snooze-"),
-           let minutes = Int(response.actionIdentifier.dropFirst("snooze-".count)),
-           let copy = content.mutableCopy() as? UNMutableNotificationContent {
+            let minutes = Int(response.actionIdentifier.dropFirst("snooze-".count)),
+            let copy = content.mutableCopy() as? UNMutableNotificationContent
+        {
             // A snooze only ever lives on this Mac. Nothing is sent to Google.
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: TimeInterval(minutes * 60), repeats: false)
-            center.add(UNNotificationRequest(
-                identifier: Self.snoozePrefix + UUID().uuidString, content: copy, trigger: trigger))
+            let trigger = UNTimeIntervalNotificationTrigger(
+                timeInterval: TimeInterval(minutes * 60), repeats: false)
+            center.add(
+                UNNotificationRequest(
+                    identifier: Self.snoozePrefix + UUID().uuidString, content: copy,
+                    trigger: trigger))
             Log.info("Snoozed for \(minutes) min")
         } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-                  let link = content.userInfo["link"] as? String, let url = URL(string: link) {
+            let link = content.userInfo["link"] as? String, let url = URL(string: link)
+        {
             DispatchQueue.main.async { NSWorkspace.shared.open(url) }
         }
         completionHandler()

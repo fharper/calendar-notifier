@@ -49,14 +49,19 @@ enum GoogleAuth {
         ]
 
         let callback: URL = try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(url: url.url!, callbackURLScheme: Config.redirectScheme) { callback, error in
+            let session = ASWebAuthenticationSession(
+                url: url.url!, callbackURLScheme: Config.redirectScheme
+            ) { callback, error in
                 Self.session = nil
                 if let callback {
                     continuation.resume(returning: callback)
                 } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
                     continuation.resume(throwing: AppError.auth("Sign-in cancelled"))
                 } else {
-                    continuation.resume(throwing: AppError.auth("Sign-in didn't finish: \(error?.localizedDescription ?? "no details")"))
+                    continuation.resume(
+                        throwing: AppError.auth(
+                            "Sign-in didn't finish: \(error?.localizedDescription ?? "no details")")
+                    )
                 }
             }
             session.presentationContextProvider = presenter
@@ -70,11 +75,14 @@ enum GoogleAuth {
 
         let code = try authorizationCode(from: callback, state: state)
         let response = try await postToken(tokenForm(code: code, verifier: verifier))
-        guard let accessToken = response.access_token, let refreshToken = response.refresh_token else {
+        guard let accessToken = response.access_token, let refreshToken = response.refresh_token
+        else {
             throw AppError.auth("Google didn't return a refresh token, try again")
         }
         guard grantsCalendar(response.scope) else {
-            throw AppError.auth("Google didn't give access to your calendars. Add the account again and allow the calendar access on Google's screen.")
+            throw AppError.auth(
+                "Google didn't give access to your calendars. Add the account again and allow the calendar access on Google's screen."
+            )
         }
         guard let email = response.id_token.flatMap(emailFromIDToken) else {
             throw AppError.auth("Google didn't say which account signed in")
@@ -90,7 +98,9 @@ enum GoogleAuth {
         for item in URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? [] {
             query[item.name] = item.value ?? ""
         }
-        if let error = query["error"] { throw AppError.auth("Google sign-in didn't finish: \(error)") }
+        if let error = query["error"] {
+            throw AppError.auth("Google sign-in didn't finish: \(error)")
+        }
         guard query["state"] == state, let code = query["code"], !code.isEmpty else {
             throw AppError.auth("Google's answer didn't match this sign-in, try again")
         }
@@ -113,13 +123,18 @@ enum GoogleAuth {
     }
 
     static func refreshForm(refreshToken: String) -> [String: String] {
-        ["client_id": Config.googleClientID, "refresh_token": refreshToken, "grant_type": "refresh_token"]
+        [
+            "client_id": Config.googleClientID, "refresh_token": refreshToken,
+            "grant_type": "refresh_token",
+        ]
     }
 
     /// A fresh access token from the stored refresh token. Throws `.signedOut` when Google revoked it.
     static func refresh(refreshToken: String) async throws -> (token: String, expiresIn: Int) {
         let response = try await postToken(refreshForm(refreshToken: refreshToken))
-        guard let token = response.access_token else { throw AppError.auth("Google returned no access token") }
+        guard let token = response.access_token else {
+            throw AppError.auth("Google returned no access token")
+        }
         return (token, response.expires_in ?? 3600)
     }
 
@@ -128,7 +143,8 @@ enum GoogleAuth {
         request.httpMethod = "POST"
         request.timeoutInterval = 30
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Data(form.map { "\($0.key)=\(formEncode($0.value))" }.joined(separator: "&").utf8)
+        request.httpBody = Data(
+            form.map { "\($0.key)=\(formEncode($0.value))" }.joined(separator: "&").utf8)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         let decoded = try? JSONDecoder().decode(TokenResponse.self, from: data)
@@ -141,10 +157,12 @@ enum GoogleAuth {
     static func emailFromIDToken(_ token: String) -> String? {
         let parts = token.split(separator: ".")
         guard parts.count >= 2 else { return nil }
-        var payload = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        var payload = String(parts[1]).replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
         while payload.count % 4 != 0 { payload += "=" }
         guard let data = Data(base64Encoded: payload),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
         return json["email"] as? String
     }
 
@@ -156,7 +174,9 @@ enum GoogleAuth {
 
     private static func randomURLSafe(bytes: Int) -> String {
         var data = Data(count: bytes)
-        _ = data.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, bytes, $0.baseAddress!) }
+        _ = data.withUnsafeMutableBytes {
+            SecRandomCopyBytes(kSecRandomDefault, bytes, $0.baseAddress!)
+        }
         return base64URL(data)
     }
 

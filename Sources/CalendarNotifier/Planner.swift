@@ -33,22 +33,31 @@ enum Planner {
         var result: [PlannedAlert] = []
         for event in events {
             if event.status == "cancelled" || event.eventType == "workingLocation" { continue }
-            if event.attendees?.contains(where: { $0.isSelf == true && $0.responseStatus == "declined" }) == true { continue }
+            if event.attendees?.contains(where: {
+                $0.isSelf == true && $0.responseStatus == "declined"
+            }) == true {
+                continue
+            }
             guard let (start, allDay) = startDate(of: event, calendar: calendar) else { continue }
 
             let extra = allDay ? (allDayReminders[event.id] ?? []) : []
-            for minutes in reminderMinutes(for: event, allDay: allDay, calendarDefaults: calendarDefaults, extra: extra) {
+            for minutes in reminderMinutes(
+                for: event, allDay: allDay, calendarDefaults: calendarDefaults, extra: extra)
+            {
                 let fire = start.addingTimeInterval(-Double(minutes) * 60)
                 guard fire > now, fire <= now.addingTimeInterval(horizon) else { continue }
                 let title = (event.summary ?? "").isEmpty ? "(No title)" : event.summary!
-                result.append(PlannedAlert(
-                    identifier: "\(alertPrefix)\(account)|\(calendarID)|\(event.id)|\(Int(fire.timeIntervalSince1970))",
-                    fireDate: fire,
-                    title: title,
-                    body: describe(start: start, allDay: allDay, fire: fire, calendar: calendar),
-                    link: event.htmlLink,
-                    calendarID: calendarID
-                ))
+                result.append(
+                    PlannedAlert(
+                        identifier:
+                            "\(alertPrefix)\(account)|\(calendarID)|\(event.id)|\(Int(fire.timeIntervalSince1970))",
+                        fireDate: fire,
+                        title: title,
+                        body: describe(
+                            start: start, allDay: allDay, fire: fire, calendar: calendar),
+                        link: event.htmlLink,
+                        calendarID: calendarID
+                    ))
             }
         }
         return result.sorted { $0.fireDate < $1.fireDate }
@@ -68,7 +77,8 @@ enum Planner {
         } else {
             source = event.reminders?.overrides ?? []
         }
-        let minutes = source
+        let minutes =
+            source
             .filter { ($0.method ?? "popup") == "popup" }
             .map(\.minutes) + extra
         return Array(Set(minutes.filter { $0 >= 0 || (allDay && $0 > -1440) })).sorted()
@@ -76,11 +86,14 @@ enum Planner {
 
     /// All-day events start at midnight where the Mac is, like they do in Google Calendar.
     static func startDate(of event: GoogleEvent, calendar: Calendar) -> (Date, Bool)? {
-        if let value = event.start?.dateTime, let date = parseDateTime(value) { return (date, false) }
+        if let value = event.start?.dateTime, let date = parseDateTime(value) {
+            return (date, false)
+        }
         if let value = event.start?.date {
             let parts = value.split(separator: "-").compactMap { Int($0) }
             guard parts.count == 3,
-                  let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+                let date = calendar.date(
+                    from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
             else { return nil }
             return (date, true)
         }
@@ -97,9 +110,10 @@ enum Planner {
 
     /// The notification text, relative to when it shows up: "Tomorrow, all day", "In 10 minutes, at 9:00 AM".
     static func describe(start: Date, allDay: Bool, fire: Date, calendar: Calendar) -> String {
-        let dayGap = calendar.dateComponents(
-            [.day], from: calendar.startOfDay(for: fire), to: calendar.startOfDay(for: start)
-        ).day ?? 0
+        let dayGap =
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: fire), to: calendar.startOfDay(for: start)
+            ).day ?? 0
         let day: String
         switch dayGap {
         case 0: day = "Today"
@@ -111,7 +125,9 @@ enum Planner {
         let time = format(start, template: "jmm", calendar: calendar)
         let minutes = Int((start.timeIntervalSince(fire) / 60).rounded())
         if minutes == 0 { return "Starts now, at \(time)" }
-        if dayGap == 0 && minutes < 60 { return "In \(minutes) minute\(minutes == 1 ? "" : "s"), at \(time)" }
+        if dayGap == 0 && minutes < 60 {
+            return "In \(minutes) minute\(minutes == 1 ? "" : "s"), at \(time)"
+        }
         return "\(day) at \(time)"
     }
 

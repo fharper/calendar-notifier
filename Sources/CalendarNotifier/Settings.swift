@@ -23,14 +23,17 @@ enum Settings {
 
     /// Calendars with their own sound, keyed by Sounds.key(account:calendarID:).
     static var calendarSounds: [String: String] {
-        get { UserDefaults.standard.dictionary(forKey: calendarSoundsKey) as? [String: String] ?? [:] }
+        get {
+            UserDefaults.standard.dictionary(forKey: calendarSoundsKey) as? [String: String] ?? [:]
+        }
         set { UserDefaults.standard.set(newValue, forKey: calendarSoundsKey) }
     }
 
     static var accounts: [AccountRecord] {
         get {
             guard let data = UserDefaults.standard.data(forKey: accountsKey),
-                  let decoded = try? JSONDecoder().decode([AccountRecord].self, from: data) else { return [] }
+                let decoded = try? JSONDecoder().decode([AccountRecord].self, from: data)
+            else { return [] }
             return decoded
         }
         set {

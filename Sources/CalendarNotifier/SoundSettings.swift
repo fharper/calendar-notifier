@@ -22,7 +22,9 @@ final class SoundSettingsModel: ObservableObject {
     var onChange: () -> Void = {}
     private var player: NSSound?
 
-    var accounts: [String] { rows.map(\.account).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
+    var accounts: [String] {
+        rows.map(\.account).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
 
     /// Every calendar that gets notifications, main calendar first, the way the menu lists them.
     func reload() {
@@ -34,7 +36,9 @@ final class SoundSettingsModel: ObservableObject {
             account.calendars
                 .filter { account.selected.contains($0.id) }
                 .sorted {
-                    ($0.primary == true ? 0 : 1, $0.name.lowercased()) < ($1.primary == true ? 0 : 1, $1.name.lowercased())
+                    ($0.primary == true ? 0 : 1, $0.name.lowercased()) < (
+                        $1.primary == true ? 0 : 1, $1.name.lowercased()
+                    )
                 }
                 .map { Row(account: account.email, calendarID: $0.id, name: $0.name) }
         }
@@ -71,11 +75,15 @@ final class SoundSettingsModel: ObservableObject {
     }
 
     func addFile() {
-        guard let folder = Sounds.folder else { message = SoundError.noFolder.description; return }
+        guard let folder = Sounds.folder else {
+            message = SoundError.noFolder.description
+            return
+        }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.aiff, .wav, UTType(filenameExtension: "caf") ?? .audio]
         panel.allowsMultipleSelection = false
-        panel.message = "AIFF, WAV or CAF, under 30 seconds. The app keeps a copy, your file stays where it is."
+        panel.message =
+            "AIFF, WAV or CAF, under 30 seconds. The app keeps a copy, your file stays where it is."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let added = try Sounds.add(url, to: folder, builtIn: builtIn)
@@ -96,9 +104,10 @@ struct SoundSettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             GroupBox("Default sound") {
                 Grid(alignment: .leading, verticalSpacing: 8) {
-                    soundRow("Calendars set to Use default",
-                             selection: Binding(get: { model.defaultID }, set: { model.setDefault($0) }),
-                             useDefault: false, playing: model.defaultID)
+                    soundRow(
+                        "Calendars set to Use default",
+                        selection: Binding(get: { model.defaultID }, set: { model.setDefault($0) }),
+                        useDefault: false, playing: model.defaultID)
                 }
                 .padding(6)
             }
@@ -106,18 +115,23 @@ struct SoundSettingsView: View {
                 GroupBox(account) {
                     Grid(alignment: .leading, verticalSpacing: 8) {
                         ForEach(model.rows.filter { $0.account == account }) { row in
-                            soundRow(row.name,
-                                     selection: Binding(get: { model.overrides[row.id] ?? "" },
-                                                        set: { model.setSound($0, for: row) }),
-                                     useDefault: true, playing: model.overrides[row.id] ?? model.defaultID)
+                            soundRow(
+                                row.name,
+                                selection: Binding(
+                                    get: { model.overrides[row.id] ?? "" },
+                                    set: { model.setSound($0, for: row) }),
+                                useDefault: true,
+                                playing: model.overrides[row.id] ?? model.defaultID)
                         }
                     }
                     .padding(6)
                 }
             }
             if model.rows.isEmpty {
-                Text("No calendar gets notifications yet. Pick calendars in the menu, under each account.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    "No calendar gets notifications yet. Pick calendars in the menu, under each account."
+                )
+                .foregroundStyle(.secondary)
             }
             HStack {
                 Button("Add Sound File…") { model.addFile() }
@@ -132,9 +146,12 @@ struct SoundSettingsView: View {
     }
 
     /// A name, its sound list and a Play button, lined up the same way in every box.
-    private func soundRow(_ name: String, selection: Binding<String>, useDefault: Bool, playing: String) -> some View {
+    private func soundRow(
+        _ name: String, selection: Binding<String>, useDefault: Bool, playing: String
+    ) -> some View {
         GridRow {
-            Text(name).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+            Text(name).lineLimit(1).truncationMode(.middle).frame(
+                maxWidth: .infinity, alignment: .leading)
             picker(selection: selection, useDefault: useDefault)
             playButton(playing)
         }
@@ -152,7 +169,9 @@ struct SoundSettingsView: View {
             ForEach(model.builtIn, id: \.self) { Text($0).tag(SoundChoice.builtIn($0).id) }
             if !model.custom.isEmpty {
                 Divider()
-                ForEach(model.custom, id: \.self) { Text(SoundChoice.custom($0).name).tag(SoundChoice.custom($0).id) }
+                ForEach(model.custom, id: \.self) {
+                    Text(SoundChoice.custom($0).name).tag(SoundChoice.custom($0).id)
+                }
             }
         }
         .labelsHidden()
@@ -161,10 +180,14 @@ struct SoundSettingsView: View {
 
     /// macOS's default sound and None have no file to play, so their button is off.
     private func playButton(_ id: String) -> some View {
-        Button { model.play(id) } label: { Image(systemName: "play.fill") }
-            .buttonStyle(.borderless)
-            .disabled(!model.canPlay(id))
-            .help("Play this sound")
+        Button {
+            model.play(id)
+        } label: {
+            Image(systemName: "play.fill")
+        }
+        .buttonStyle(.borderless)
+        .disabled(!model.canPlay(id))
+        .help("Play this sound")
     }
 }
 
