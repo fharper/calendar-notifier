@@ -32,7 +32,15 @@ Since it's built around my own needs, I may not merge pull requests, especially 
 
 ## Install
 
-You need macOS 13 or later and Apple's Command Line Tools (`xcode-select --install`).
+You need a Mac with Apple silicon and macOS 13 or later.
+
+```sh
+brew install --cask fharper/tap/calendar-notifier
+```
+
+The app isn't notarized, so macOS blocks its first launch. Open it from `/Applications`, then click Open Anyway in System Settings > Privacy & Security.
+
+To build it from source instead, you need Apple's Command Line Tools (`xcode-select --install`):
 
 ```sh
 git clone https://github.com/fharper/calendar-notifier.git

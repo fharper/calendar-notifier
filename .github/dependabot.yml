@@ -28,6 +28,7 @@ updates:
   - package-ecosystem: pip
     directories:
       - /.tools/check-jsonschema
+      - /.tools/shellcheck
       - /.tools/yamllint
     schedule:
       interval: weekly
