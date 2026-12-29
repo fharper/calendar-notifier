@@ -288,8 +288,8 @@ final class MultistatusParser: NSObject, XMLParserDelegate {
         current?.append(string)
     }
 
-    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
-        current?.append(String(decoding: CDATABlock, as: UTF8.self))
+    func parser(_ parser: XMLParser, foundCDATA cdataBlock: Data) {
+        current?.append(String(decoding: cdataBlock, as: UTF8.self))
     }
 
     func parser(

@@ -18,13 +18,23 @@ enum GoogleAuth {
     static let tokenURL = URL(string: "https://oauth2.googleapis.com/token")!
 
     private struct TokenResponse: Decodable {
-        let access_token: String?
-        let expires_in: Int?
-        let refresh_token: String?
-        let id_token: String?
+        let accessToken: String?
+        let expiresIn: Int?
+        let refreshToken: String?
+        let idToken: String?
         let scope: String?
         let error: String?
-        let error_description: String?
+        let errorDescription: String?
+
+        enum CodingKeys: String, CodingKey {
+            case accessToken = "access_token"
+            case expiresIn = "expires_in"
+            case refreshToken = "refresh_token"
+            case idToken = "id_token"
+            case scope
+            case error
+            case errorDescription = "error_description"
+        }
     }
 
     private static let presenter = SignInPresenter()
@@ -75,7 +85,7 @@ enum GoogleAuth {
 
         let code = try authorizationCode(from: callback, state: state)
         let response = try await postToken(tokenForm(code: code, verifier: verifier))
-        guard let accessToken = response.access_token, let refreshToken = response.refresh_token
+        guard let accessToken = response.accessToken, let refreshToken = response.refreshToken
         else {
             throw AppError.auth("Google didn't return a refresh token, try again")
         }
@@ -84,12 +94,12 @@ enum GoogleAuth {
                 "Google didn't give access to your calendars. Add the account again and allow the calendar access on Google's screen."
             )
         }
-        guard let email = response.id_token.flatMap(emailFromIDToken) else {
+        guard let email = response.idToken.flatMap(emailFromIDToken) else {
             throw AppError.auth("Google didn't say which account signed in")
         }
         return SignInResult(
             email: email, refreshToken: refreshToken,
-            accessToken: accessToken, expiresIn: response.expires_in ?? 3600)
+            accessToken: accessToken, expiresIn: response.expiresIn ?? 3600)
     }
 
     /// The code in Google's answer, once it's checked to belong to this sign-in.
@@ -132,10 +142,10 @@ enum GoogleAuth {
     /// A fresh access token from the stored refresh token. Throws `.signedOut` when Google revoked it.
     static func refresh(refreshToken: String) async throws -> (token: String, expiresIn: Int) {
         let response = try await postToken(refreshForm(refreshToken: refreshToken))
-        guard let token = response.access_token else {
+        guard let token = response.accessToken else {
             throw AppError.auth("Google returned no access token")
         }
-        return (token, response.expires_in ?? 3600)
+        return (token, response.expiresIn ?? 3600)
     }
 
     private static func postToken(_ form: [String: String]) async throws -> TokenResponse {
@@ -150,7 +160,7 @@ enum GoogleAuth {
         let decoded = try? JSONDecoder().decode(TokenResponse.self, from: data)
         if status == 200, let decoded { return decoded }
         if decoded?.error == "invalid_grant" { throw AppError.signedOut }
-        throw AppError.http(status, decoded?.error_description ?? decoded?.error ?? "no details")
+        throw AppError.http(status, decoded?.errorDescription ?? decoded?.error ?? "no details")
     }
 
     /// The email claim of the ID token. It comes straight from Google over HTTPS, so its signature isn't checked.
