@@ -51,7 +51,7 @@ jobs:
       # build.sh signs with the identity it finds in that keychain
       - name: Build the app
         run: |
-          ./build.sh
+          ./build.sh --release
           # Also takes the keychain out of the search list
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
 
@@ -61,6 +61,15 @@ jobs:
           team=$(codesign -dv CalendarNotifier.app 2>&1 | sed -n 's/^TeamIdentifier=//p')
           if [ -z "$team" ] || [ "$team" = "not set" ]; then
             echo "::error::CalendarNotifier.app is signed ad-hoc: build.sh found no valid identity. Check the SIGNING_CERTIFICATE secret holds a certificate that hasn't expired."
+            exit 1
+          fi
+
+      # A build without --release has a test bundle ID, and an update with it would be a different app
+      - name: Check the bundle ID
+        run: |
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' CalendarNotifier.app/Contents/Info.plist)
+          if [ "$id" != "dev.fred.calendar-notifier" ]; then
+            echo "::error file=build.sh::The app's bundle ID is $id, not dev.fred.calendar-notifier. Build it with ./build.sh --release."
             exit 1
           fi
 

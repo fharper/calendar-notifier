@@ -45,7 +45,7 @@ To build it from source instead, you need Apple's Command Line Tools (`xcode-sel
 ```sh
 git clone https://github.com/fharper/calendar-notifier.git
 cd calendar-notifier
-./build.sh
+./build.sh --release
 mv CalendarNotifier.app /Applications/
 open /Applications/CalendarNotifier.app
 ```
@@ -80,9 +80,9 @@ Google hasn't verified the app's sign-in client, so:
 ./test.sh
 ```
 
-It runs the planner tests (reminder times, all-day events, skipped events, notification text, trigger dates in several time zones, sound choices and which sound files are accepted) and the sign-in tests (reading Google's answer, which access Google granted, and token requests without a secret), then builds and signs `CalendarNotifier.app` with `./build.sh`. To update an installed copy, quit the app, delete it from `/Applications` and move the new build there.
+It runs the planner tests (reminder times, all-day events, skipped events, notification text, trigger dates in several time zones, sound choices and which sound files are accepted) and the sign-in tests (reading Google's answer, which access Google granted, and token requests without a secret), then builds and signs `CalendarNotifier.app` with `./build.sh`. That's a test build named Calendar Notifier Dev, with its own bundle ID, app group, settings and sign-in, so it never mixes them with an installed copy. To update an installed copy, build the real app with `./build.sh --release`, quit the app, delete it from `/Applications` and move the new build there.
 
-`build.sh` signs the app with the first code signing identity in your Keychain, or ad hoc when there is none. Keep the same identity from one build to the next: the Keychain trusts the app by its signature. The build copies the macOS sounds from `/System/Library/Sounds` into the app, because notifications only play sounds from the app or its app group folder. It also gives the app the app group `<team ID>.dev.fred.calendar-notifier`, with the team ID read from the signing certificate. An ad-hoc build has no team, so it can't add sound files.
+`build.sh` signs the app with the first code signing identity in your Keychain, or ad hoc when there is none. Keep the same identity from one build to the next: the Keychain trusts the app by its signature. The build copies the macOS sounds from `/System/Library/Sounds` into the app, because notifications only play sounds from the app or its app group folder. It also gives the app the app group `<team ID>.dev.fred.calendar-notifier` (`.dev` added for a test build), with the team ID read from the signing certificate. An ad-hoc build has no team, so it can't add sound files.
 
 ## Privacy
 

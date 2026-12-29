@@ -1,10 +1,14 @@
 #!/bin/bash
 # Builds CalendarNotifier.app next to this script.
+# A test build gets its own bundle ID, app group and Keychain item, so it never shares the installed app's
+# menubar setting, permissions, settings or sign-in. --release builds the real app.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 APP="CalendarNotifier.app"
+BUNDLE_ID="dev.fred.calendar-notifier"
+[[ "${1:-}" == "--release" ]] || BUNDLE_ID="${BUNDLE_ID}.dev"
 
 # Sign with the first codesigning identity in the keychain, or ad-hoc if there is none.
 # Keep it stable: the Keychain trusts the app by its signature, and a new one makes macOS
@@ -34,6 +38,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/CalendarNotifier" "$APP/Contents/MacOS/CalendarNotifier"
 cp Info.plist "$APP/Contents/Info.plist"
+if [[ "${1:-}" != "--release" ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier ${BUNDLE_ID}" \
+    -c "Set :CFBundleName Calendar Notifier Dev" \
+    -c "Set :CFBundleDisplayName Calendar Notifier Dev" "$APP/Contents/Info.plist"
+fi
 cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # The macOS sounds, for the Settings window: notifications only play sounds from the app or its app group folder.
 cp /System/Library/Sounds/*.aiff "$APP/Contents/Resources/"
@@ -48,7 +57,7 @@ fi
 
 echo "==> Signing as: ${SIGN_ID}"
 if [[ -n "$TEAM_ID" ]]; then
-  GROUP="${TEAM_ID}.dev.fred.calendar-notifier"
+  GROUP="${TEAM_ID}.${BUNDLE_ID}"
   echo "==> App group: ${GROUP}"
   /usr/libexec/PlistBuddy -c "Add :AppGroup string ${GROUP}" "$APP/Contents/Info.plist"
   mkdir -p build

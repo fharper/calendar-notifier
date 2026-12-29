@@ -3,7 +3,8 @@ import Security
 
 /// Keeps each account's Google refresh token in the macOS Keychain.
 enum TokenStore {
-    static let service = "dev.fred.calendar-notifier"
+    /// The bundle ID, so a test build keeps its sign-in apart from the installed app's.
+    static let service = Bundle.main.bundleIdentifier ?? "dev.fred.calendar-notifier"
 
     private static func query(for account: String) -> [String: Any] {
         [
