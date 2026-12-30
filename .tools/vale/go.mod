@@ -1,6 +1,6 @@
 module github.com/fharper/repository-template/tools/vale
 
-go 1.27.3
+go 1.27.5
 
 tool github.com/vale-cli/vale/v3/cmd/vale
 
@@ -36,16 +36,15 @@ require (
 	github.com/sergi/go-diff v1.4.5 // indirect
 	github.com/spf13/pflag v1.0.5 // indirect
 	github.com/tetratelabs/wazero v1.12.0 // indirect
-	github.com/tomwright/dasel/v2 v2.8.1 // indirect
 	github.com/tomwright/dasel/v3 v3.11.2 // indirect
 	github.com/vale-cli/tengo/v2 v2.17.1-0.20261216224225-154d81a71932 // indirect
-	github.com/vale-cli/vale/v3 v3.33.1 // indirect
+	github.com/vale-cli/vale/v3 v3.33.2 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	github.com/yuin/goldmark v1.8.6 // indirect
-	golang.org/x/net v0.62.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/term v0.47.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	gopkg.in/neurosnap/sentences.v1 v1.0.7 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
